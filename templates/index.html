@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<section class="hero-card">
+  <div class="hero-text">
+    <p class="eyebrow">Discover your next adventure</p>
+    <h1>Travel smarter with personalized recommendations</h1>
+    <p>Find inspiring destinations, plan your perfect trip, and save your favorites in one place.</p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="{{ url_for('register_page') }}">Create account</a>
+      <a class="btn btn-secondary" href="{{ url_for('login_page') }}">Sign in</a>
+    </div>
+  </div>
+  <div class="hero-preview">
+    <div class="preview-card">
+      <h3>Featured City</h3>
+      <p>Amman • Jordan</p>
+      <span>Culture, food, and hidden gems</span>
+    </div>
+  </div>
+</section>
+
+<section class="features-grid">
+  <div class="feature-card">
+    <h3>Explore</h3>
+    <p>Browse top destinations and travel ideas.</p>
+  </div>
+  <div class="feature-card">
+    <h3>Plan</h3>
+    <p>Build your itinerary with a few simple steps.</p>
+  </div>
+  <div class="feature-card">
+    <h3>Save</h3>
+    <p>Keep your favorite places ready for your next trip.</p>
+  </div>
+</section>
+{% endblock %}

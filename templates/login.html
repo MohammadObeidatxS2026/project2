@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<section class="card auth-card">
+  <h2>Welcome back</h2>
+  <p class="subtext">Sign in to continue your travel adventure.</p>
+  <form id="login-form">
+    <label>Email</label>
+    <input type="email" id="login-email" name="email" required>
+
+    <label>Password</label>
+    <input type="password" id="login-password" name="password" required>
+
+    <button class="btn btn-primary" type="submit">Sign In</button>
+  </form>
+  <p id="login-message" class="message"></p>
+</section>
+{% endblock %}

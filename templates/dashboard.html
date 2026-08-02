@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="card dashboard-card">
+  <h2>Dashboard</h2>
+  <p id="dashboard-welcome">Loading your account...</p>
+  <div id="dashboard-user" class="dashboard-info"></div>
+  <div id="profile-actions" class="profile-actions"></div>
+
+  <div class="section-title">
+    <h3>Recommended places for you</h3>
+    <p>Save your favorite destinations for your next trip.</p>
+  </div>
+  <div id="dashboard-locations" class="dashboard-locations-grid"></div>
+</section>
+{% endblock %}
