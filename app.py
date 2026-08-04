@@ -1,57 +1,21 @@
-import hashlib
 import os
-import secrets
 from typing import Any
 
 from flask import Flask, jsonify, render_template, request
-from sqlalchemy import (Column, DateTime, Integer, MetaData, String, Table,
-                        create_engine, func, select)
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy import select
+
+from auth import get_authenticated_user, login_user, register_user
+from database import engine, favorites, init_db, users, places
+from sample_data import sample_places
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", "dev-secret-key")
 
-DB_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+psycopg://postgres:postgres@127.0.0.1:5432/project1",
-)
-
-engine = create_engine(DB_URL)
-metadata = MetaData()
-
-users = Table(
-    "users",
-    metadata,
-    Column("id", Integer, primary_key=True),
-    Column("name", String(100), nullable=False),
-    Column("email", String(255), nullable=False, unique=True),
-    Column("password_hash", String(255), nullable=False),
-    Column("created_at", DateTime(timezone=True), server_default=func.now()),
-)
+token_store: dict[str, int] = {}
 
 
-def hash_password(password: str) -> str:
-    salt = secrets.token_hex(8)
-    digest = hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
-    return f"{salt}:{digest}"
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-    if not password_hash or ":" not in password_hash:
-        return False
-    salt, digest = password_hash.split(":", 1)
-    if digest.startswith("$"):
-        digest = digest[1:]
-    expected = hashlib.sha256(f"{salt}:{password}".encode("utf-8")).hexdigest()
-    return digest == expected
-
-
-def init_db() -> None:
-    try:
-        with engine.begin() as connection:
-            metadata.create_all(connection)
-    except SQLAlchemyError as exc:
-        print(f"Database initialization skipped: {exc}")
+def find_place_by_id(place_id: str) -> dict[str, Any] | None:
+    return next((place for place in sample_places if str(place["id"]) == str(place_id)), None)
 
 
 init_db()
@@ -77,6 +41,11 @@ def dashboard_page() -> str:
     return render_template("dashboard.html")
 
 
+@app.route("/profile-page")
+def profile_page() -> str:
+    return render_template("profile.html")
+
+
 @app.route("/favorites")
 def favorites_page() -> str:
     return render_template("favorites.html")
@@ -85,55 +54,133 @@ def favorites_page() -> str:
 @app.route("/auth/login", methods=["POST"])
 def login() -> tuple[Any, int]:
     payload = request.get_json(silent=True) or {}
-    email = str(payload.get("email", "")).strip().lower()
-    password = str(payload.get("password", ""))
-
-    if not email or not password:
-        return jsonify({"error": "Email and password are required."}), 400
-
-    with engine.connect() as connection:
-        result = connection.execute(select(users).where(users.c.email == email)).fetchone()
-
-    if not result:
-        return jsonify({"error": "Invalid credentials."}), 401
-
-    user_row = dict(result._mapping)
-    if not verify_password(password, user_row["password_hash"]):
-        return jsonify({"error": "Invalid credentials."}), 401
-
-    token = secrets.token_hex(16)
-    user_payload = {
-        "id": user_row["id"],
-        "name": user_row["name"],
-        "email": user_row["email"],
-    }
-    return jsonify({"user": user_payload, "token": token}), 200
+    return login_user(payload, token_store)
 
 
 @app.route("/auth/register", methods=["POST"])
 def register() -> tuple[Any, int]:
     payload = request.get_json(silent=True) or {}
-    name = str(payload.get("name", "")).strip()
-    email = str(payload.get("email", "")).strip().lower()
-    password = str(payload.get("password", ""))
+    return register_user(payload, token_store)
 
-    if not name or not email or not password:
-        return jsonify({"error": "Name, email, and password are required."}), 400
+
+@app.route("/places/search")
+def search_places() -> tuple[Any, int]:
+    keyword = str(request.args.get("q", "")).strip().lower()
+    place_type = str(request.args.get("type", "")).strip().lower()
+    location = str(request.args.get("location", "")).strip().lower()
+    rating = request.args.get("rating") or request.args.get("rate", "")
+
+    # attempt to load places from the persistent `places` table; fall back to sample_places
+    try:
+        with engine.connect() as connection:
+            rows = connection.execute(select(places)).fetchall()
+            place_list = [dict(r._mapping) for r in rows]
+    except Exception:
+        place_list = sample_places
+
+    def matches_filters(place: dict[str, Any], use_keyword: bool) -> bool:
+        if use_keyword and keyword:
+            if keyword not in str(place.get("name", "")).lower() and keyword not in str(place.get("description", "")).lower():
+                return False
+        if place_type and place_type != str(place.get("type", "")).lower():
+            return False
+        if location and location not in str(place.get("location", "")).lower():
+            return False
+        if rating:
+            try:
+                if float(place.get("rating", 0)) < float(rating):
+                    return False
+            except ValueError:
+                return False
+        return True
+
+    matches = [place for place in place_list if matches_filters(place, True)]
+    if matches:
+        return jsonify(matches), 200
+
+    # If user only provided a keyword (no other filters), return no matches
+    has_other_filters = bool(place_type or location or rating)
+    if keyword and not has_other_filters:
+        return jsonify([]), 200
+
+    # If keyword provided together with other filters, fall back to ignore the keyword
+    fallback_matches = [place for place in place_list if matches_filters(place, False)]
+    return jsonify(fallback_matches), 200
+
+
+@app.route("/profile")
+def profile() -> tuple[Any, int]:
+    user = get_authenticated_user(token_store)
+    if not user:
+        return jsonify({"error": "Authentication required."}), 401
+
+    return jsonify({
+        "id": user["id"],
+        "name": user["name"],
+        "email": user["email"],
+    }), 200
+
+
+@app.route("/profile/favorites")
+def list_favorites() -> tuple[Any, int]:
+    user = get_authenticated_user(token_store)
+    if not user:
+        return jsonify({"error": "Authentication required."}), 401
 
     with engine.connect() as connection:
-        existing = connection.execute(select(users).where(users.c.email == email)).fetchone()
+        rows = connection.execute(
+            select(favorites).where(favorites.c.user_id == user["id"])
+        ).fetchall()
+
+    favorites_payload = [
+        {
+            "id": row["id"],
+            "place_id": row["place_id"],
+            "place_name": row["place_name"],
+            "place_type": row["place_type"],
+            "place_location": row["place_location"],
+            "place_rating": row["place_rating"],
+            "place_description": row["place_description"],
+        }
+        for row in [dict(item._mapping) for item in rows]
+    ]
+    return jsonify(favorites_payload), 200
+
+
+@app.route("/profile/favorites/<place_id>", methods=["POST"])
+def toggle_favorite(place_id: str) -> tuple[Any, int]:
+    user = get_authenticated_user(token_store)
+    if not user:
+        return jsonify({"error": "Authentication required."}), 401
+
+    place = find_place_by_id(place_id)
+    if not place:
+        return jsonify({"error": "Place not found."}), 404
+
+    with engine.begin() as connection:
+        existing = connection.execute(
+            select(favorites).where(favorites.c.user_id == user["id"]).where(favorites.c.place_id == str(place_id))
+        ).fetchone()
         if existing:
-            return jsonify({"error": "A user with that email already exists."}), 409
+            connection.execute(
+                favorites.delete().where(favorites.c.user_id == user["id"]).where(favorites.c.place_id == str(place_id))
+            )
+            action = "removed"
+        else:
+            connection.execute(
+                favorites.insert().values(
+                    user_id=user["id"],
+                    place_id=str(place_id),
+                    place_name=place["name"],
+                    place_type=place["type"],
+                    place_location=place["location"],
+                    place_rating=place["rating"],
+                    place_description=place["description"],
+                )
+            )
+            action = "added"
 
-        password_hash = hash_password(password)
-        inserted = connection.execute(
-            users.insert().values(name=name, email=email, password_hash=password_hash)
-        )
-        user_id = inserted.inserted_primary_key[0]
-        connection.commit()
-
-    token = secrets.token_hex(16)
-    return jsonify({"user": {"id": user_id, "name": name, "email": email}, "token": token}), 201
+    return jsonify({"action": action}), 200
 
 
 if __name__ == "__main__":

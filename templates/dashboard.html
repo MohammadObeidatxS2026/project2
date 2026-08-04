@@ -4,15 +4,85 @@
 
 {% block content %}
 <section class="card dashboard-card">
-  <h2>Dashboard</h2>
-  <p id="dashboard-welcome">Loading your account...</p>
+  <div class="dashboard-header">
+    <div>
+      <h2>Dashboard</h2>
+      <p id="dashboard-welcome">Loading your account...</p>
+    </div>
+  </div>
   <div id="dashboard-user" class="dashboard-info"></div>
   <div id="profile-actions" class="profile-actions"></div>
+
+  <div class="search-panel">
+    <div class="section-title">
+      <h3>Discover places</h3>
+      <p>Search for restaurants, bars, attractions, medical tourism, and religious tourism by keyword, city, type, or rating.</p>
+    </div>
+    <form id="place-search-form" class="search-form">
+      <label>
+        Keyword
+        <input id="search-query" name="q" type="text" placeholder="e.g. café" />
+      </label>
+      <label>
+        Location
+        <input id="search-location" name="location" type="text" placeholder="Amman" />
+      </label>
+      <label>
+        Type
+        <select id="search-type" name="type">
+          <option value="">Any type</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="bar">Bar</option>
+          <option value="attraction">Attraction</option>
+          <option value="museum">Museum</option>
+          <option value="cafe">Cafe</option>
+          <option value="shop">Shop</option>
+          <option value="market">Market</option>
+          <option value="activity">Activity</option>
+          <option value="wellness">Wellness</option>
+          <option value="hotel">Hotel</option>
+          <option value="medical tourism">Medical Tourism</option>
+          <option value="religious tourism">Religious Tourism</option>
+        </select>
+      </label>
+      <label>
+        Rating
+        <select id="search-rating" name="rating">
+          <option value="">Any rating</option>
+          <option value="1">1+</option>
+          <option value="2">2+</option>
+          <option value="3">3+</option>
+          <option value="4">4+</option>
+          <option value="4.5">4.5+</option>
+          <option value="5">5</option>
+        </select>
+      </label>
+      <div class="search-actions">
+        <button class="btn btn-primary" type="submit">Search</button>
+        <button class="btn btn-secondary" id="clear-filters" type="button">Clear</button>
+      </div>
+    </form>
+    <div id="active-filters" class="active-filters"></div>
+    <p id="search-message" class="message"></p>
+    <div id="place-search-results" class="dashboard-locations-grid"></div>
+  </div>
 
   <div class="section-title">
     <h3>Recommended places for you</h3>
     <p>Save your favorite destinations for your next trip.</p>
   </div>
   <div id="dashboard-locations" class="dashboard-locations-grid"></div>
+
+  <div class="section-title">
+    <h3>Medical Tourism</h3>
+    <p>Top medical tourism destinations for treatment and recovery.</p>
+  </div>
+  <div id="medical-tourism-locations" class="dashboard-locations-grid"></div>
+
+  <div class="section-title">
+    <h3>Religious Tourism</h3>
+    <p>Explore sacred sites and pilgrimage experiences.</p>
+  </div>
+  <div id="religious-tourism-locations" class="dashboard-locations-grid"></div>
 </section>
 {% endblock %}

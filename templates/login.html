@@ -11,7 +11,10 @@
     <input type="email" id="login-email" name="email" required>
 
     <label>Password</label>
-    <input type="password" id="login-password" name="password" required>
+    <div class="password-field">
+      <input type="password" id="login-password" name="password" required>
+      <button class="btn btn-secondary password-toggle" id="login-password-toggle" type="button">Show</button>
+    </div>
 
     <button class="btn btn-primary" type="submit">Sign In</button>
   </form>

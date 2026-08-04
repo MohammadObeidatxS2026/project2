@@ -9,11 +9,12 @@
   <body>
     <header class="topbar">
       <div class="brand">✈ Travelly</div>
-      <nav id="top-nav">
-        <a href="{{ url_for('index') }}">Home</a>
-        <a href="{{ url_for('login_page') }}">Login</a>
-        <a href="{{ url_for('register_page') }}">Register</a>
-        <a href="{{ url_for('dashboard_page') }}">Dashboard</a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Toggle navigation">☰</button>
+      <nav id="top-nav" class="top-nav">
+        <a class="nav-link{% if request.endpoint == 'index' %} active{% endif %}" href="{{ url_for('index') }}">Home</a>
+        <a class="nav-link{% if request.endpoint == 'login_page' %} active{% endif %}" href="{{ url_for('login_page') }}">Login</a>
+        <a class="nav-link{% if request.endpoint == 'register_page' %} active{% endif %}" href="{{ url_for('register_page') }}">Register</a>
+        <a class="nav-link{% if request.endpoint == 'dashboard_page' %} active{% endif %}" href="{{ url_for('dashboard_page') }}">Dashboard</a>
       </nav>
     </header>
 

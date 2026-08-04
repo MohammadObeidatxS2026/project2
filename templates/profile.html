@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile{% endblock %}
+
+{% block content %}
+<section class="card auth-card">
+  <h2>Your Profile</h2>
+  <p class="subtext">View your saved account details.</p>
+  <div id="profile-summary">
+    <p class="loading">Loading profile...</p>
+  </div>
+  <div class="profile-details">
+    <p><strong>Name:</strong> <span id="profile-name"></span></p>
+    <p><strong>Email:</strong> <span id="profile-email"></span></p>
+  </div>
+  <p id="profile-message" class="message"></p>
+</section>
+{% endblock %}
